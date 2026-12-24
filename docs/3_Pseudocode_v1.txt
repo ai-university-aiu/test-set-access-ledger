@@ -1,0 +1,313 @@
+Repository: test-set-access-ledger - Version 1 - 2026-12-24
+
+PSEUDOCODE
+
+This document gives the logic of every command of test_set_access_ledger in English Readable Code (ERC), which is a notation that expresses logic as structured English sentences that can be mechanically translated into code.
+
+It is a stand-alone specification, so it carries no Purpose clauses and no real programming-language code.
+
+Every function name begins with the name of the module that owns it.
+
+The terms hash, meaning a fixed-length code computed from data, and canonical, meaning written in one fixed form, are used throughout.
+
+JSON means JavaScript Object Notation, a plain-text format for structured data.
+
+THE COMMAND DISPATCHER
+
+Define a function called command_line_run with parameter arguments that performs the following operations:
+
+Call the function command_line_read with parameter arguments and store the result in settings.
+
+If settings is a usage error, then return exit code two to the calling function.
+
+If the command name is equal to seal, then call the function sealing_seal with parameter settings and store the result in outcome.
+
+Else if the command name is equal to run, then call the function evaluation_wrapper_run with parameter settings and store the result in outcome.
+
+Else if the command name is equal to record, then call the function evaluation_wrapper_record with parameter settings and store the result in outcome.
+
+Else if the command name is equal to report, then call the function reporting_report with parameter settings and store the result in outcome.
+
+Otherwise, call the function chain_verifier_run_verify with parameter settings and store the result in outcome.
+
+Call the function error_model_exit_code with parameter outcome and store the result in exit_code.
+
+Return exit_code to the calling function.
+
+End the function definition.
+
+The function error_model_exit_code gives zero for success, one for any finding, two for a configuration or schema error, three for an unreadable input or location, and four for anything unexpected.
+
+Any function below that receives an error from a function it calls returns that error to its own caller.
+
+SEALING
+
+Define a function called sealing_build_manifest with parameter file_locations that performs the following operations:
+
+Create a list variable called file_items with initial value empty list.
+
+For each location in file_locations, perform the following operations:
+
+Call the function storage_adapter_read_in_pieces with parameter location and store the result in pieces.
+
+If pieces cannot be read, then return an unreadable input error to the calling function.
+
+Call the function hashing_hash_pieces with parameter pieces and store the result in content_hash and size_bytes.
+
+Add the item made of location, size_bytes, and content_hash to the end of file_items.
+
+End the loop.
+
+Sort file_items by content_hash, then by size_bytes, then by location.
+
+Call the function hashing_hash_canonical with the list of pairs of content_hash and size_bytes and store the result in manifest_hash.
+
+Return file_items and manifest_hash to the calling function.
+
+End the function definition.
+
+Define a function called sealing_seal with parameter settings that performs the following operations:
+
+If no split files are named, then return a usage error to the calling function.
+
+If the ledger in settings already exists, then return a configuration error to the calling function.
+
+Call the function sealing_build_manifest with parameter the split files of settings and store the result in manifest.
+
+Create the first entry with entry_kind seal, sequence_number zero, previous_entry_hash of sixty-four zeros, manifest, and the current time from clock_now.
+
+Call the function ledger_store_create with parameters the ledger and the first entry, which fails if the ledger appeared meanwhile.
+
+Display the manifest_hash and the head hash to the console.
+
+Return success to the calling function.
+
+End the function definition.
+
+ADDING TO THE LEDGER
+
+Define a function called ledger_store_append with parameters ledger_location and entry_body that performs the following operations:
+
+Call the function ledger_store_begin_exclusive_change with parameter ledger_location and store the result in change_handle.
+
+Call the function chain_verifier_check_chain with parameter the lines of change_handle and store the result in check.
+
+If check has findings, then release change_handle and return those findings to the calling function.
+
+Set sequence_number of entry_body to the number of lines.
+
+Set previous_entry_hash of entry_body to the entry_hash of the last line.
+
+Set manifest_hash of entry_body to the manifest_hash of the first line.
+
+Set recorded_at of entry_body to the result of clock_now.
+
+Call the function hashing_hash_canonical with parameter entry_body and store the result in entry_hash.
+
+Call the function canonical_json_write with entry_body and entry_hash and store the result in line_text.
+
+Call the function ledger_store_commit_line with parameters change_handle and line_text and store the result in commit_result.
+
+While commit_result says that another writer changed the ledger first and fewer than one hundred attempts were made, repeat the following steps:
+
+Wait a short, slightly random time, then begin the change again and repeat the checking, numbering, hashing, and committing above.
+
+End the loop.
+
+If commit_result is not successful, then return an unreadable location error to the calling function.
+
+Release change_handle.
+
+Return entry to the calling function.
+
+End the function definition.
+
+For a local file, the exclusive change is an exclusive file lock, and committing adds the line and flushes it to disk.
+
+For a cloud object, the change remembers the object version, and committing replaces the object only if that version is still current.
+
+THE WRAPPED EVALUATION
+
+Define a function called evaluation_wrapper_run with parameter settings that performs the following operations:
+
+If no command follows the two hyphens or model_identifier is empty, then return a usage error to the calling function.
+
+If a policy is named, then call the function policy_load and return a schema error if it is invalid, before anything is run.
+
+Call the function ledger_store_read_verified with parameter the ledger and store the result in entries, returning its findings if the chain fails.
+
+Call the function sealing_split_files_match with parameter the seal entry and store the result in unchanged.
+
+If unchanged is not true, then return a split_files_changed finding to the calling function without starting the command.
+
+If a model file is named, then hash it and store the result in model_artifact_hash.
+
+Call the function hashing_hash_canonical with parameter the command and its arguments and store the result in command_hash.
+
+Call the function ledger_store_append with a started entry holding model_identifier, model_artifact_hash, actor_label, program_name, and command_hash, and store the result in started_entry.
+
+If started_entry is a finding or an error, then return it to the calling function without starting the command.
+
+Create a new empty private folder and set metric_file_location to a file inside it.
+
+Call the function process_runner_run with the command and the environment variable TEST_SET_ACCESS_LEDGER_METRIC_FILE set to metric_file_location, and store the result in command_exit_code.
+
+If the command cannot be started, then set command_exit_code to negative one.
+
+If the metric file exists, then call the function metric_file_read and store the result in metric, and otherwise set metric to none.
+
+If metric is invalid, then set metric to none and remember a schema error.
+
+Call the function sealing_split_files_match again and store the result in unchanged_after.
+
+Call the function ledger_store_append with a finished entry holding the sequence_number of started_entry, command_exit_code, unchanged_after, and metric.
+
+If command_exit_code is negative one, then return an unreadable input error to the calling function.
+
+If a schema error was remembered, then return it to the calling function.
+
+If unchanged_after is not true, then add a split_files_changed finding.
+
+If command_exit_code is not equal to zero, then add a wrapped_command_failed finding.
+
+If a policy is named, then add the findings of reporting_apply_policy.
+
+Display the look count, the distinct model count, and the head hash to the console.
+
+Return the findings, or success when there are none, to the calling function.
+
+End the function definition.
+
+Define a function called evaluation_wrapper_record with parameter settings that performs the following operations:
+
+If model_identifier is empty, then return a usage error to the calling function.
+
+If only one of metric_name and metric_value is given, or metric_value is not a finite decimal number, then return a usage error to the calling function.
+
+Call the function ledger_store_append with a recorded entry holding the model and metric details.
+
+Return the findings or errors of the append, or success, to the calling function.
+
+End the function definition.
+
+VERIFYING THE CHAIN
+
+Define a function called chain_verifier_check_chain with parameter lines that performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+If lines is empty, then return a chain_broken finding to the calling function.
+
+If the last line does not end with a line break, then add an incomplete_last_line finding to the end of findings.
+
+Set expected_previous to sixty-four zeros.
+
+For each line with its position in lines, perform the following operations:
+
+Call the function canonical_json_read_entry with parameter line, which rejects repeated keys and unknown fields, and store the result in entry.
+
+If entry cannot be read, then add a chain_broken finding and break out of the current loop immediately.
+
+If line is not byte for byte the canonical form of entry, then add a line_not_canonical finding.
+
+If sequence_number is not equal to position, or previous_entry_hash is not equal to expected_previous, then add a chain_broken finding.
+
+If the hash of entry without entry_hash is not equal to entry_hash, then add a chain_broken finding.
+
+If position is zero and entry_kind is not seal, or position is greater than zero and entry_kind is seal, then add a chain_broken finding.
+
+If manifest_hash differs from that of the first line, then add a chain_broken finding.
+
+If entry is a finished entry that does not point to an earlier started entry that has no finished entry yet, then add a chain_broken finding.
+
+Set expected_previous to entry_hash.
+
+End the loop.
+
+If the manifest_hash of the seal entry does not match a fresh calculation from its file list, then add a chain_broken finding.
+
+Return findings to the calling function.
+
+End the function definition.
+
+Define a function called chain_verifier_run_verify with parameter settings that performs the following operations:
+
+Call the function ledger_store_read_lines with parameter the ledger and store the result in lines.
+
+Call the function chain_verifier_check_chain with parameter lines and store the result in findings.
+
+If an expected head hash is given and no line has that entry_hash, then add an anchor_not_found finding.
+
+If checking of split files is asked for and they do not match the seal entry, then add a split_files_changed finding.
+
+Call the function report_writer_write_verify_result with findings and the head hash.
+
+Return the findings, or success when there are none, to the calling function.
+
+End the function definition.
+
+REPORTING AND THE GATE
+
+Define a function called reporting_count with parameter entries that performs the following operations:
+
+Create a number variable called look_count with initial value zero.
+
+Create an empty set called variants.
+
+For each entry in entries, perform the following operations:
+
+If entry_kind is evaluation_started or evaluation_recorded, then add one to look_count and add the pair of model_identifier and model_artifact_hash to variants.
+
+End the loop.
+
+Count the started entries that have no finished entry and store the result in unfinished_look_count.
+
+Return look_count, the size of variants, the looks for each variant, and unfinished_look_count to the calling function.
+
+End the function definition.
+
+Define a function called reporting_apply_policy with parameters counts and policy that performs the following operations:
+
+Create a list variable called findings with initial value empty list.
+
+If look_count is greater than maximum_looks, then add a looks_over_limit finding.
+
+If distinct_model_count is greater than maximum_distinct_models, then add a models_over_limit finding.
+
+Return findings to the calling function.
+
+End the function definition.
+
+Define a function called reporting_report with parameter settings that performs the following operations:
+
+If a policy is named, then call the function policy_load and return a schema error if it is invalid.
+
+Read the ledger lines and call the function chain_verifier_check_chain with them, and add an anchor_not_found finding when an expected head hash is absent.
+
+Call the function reporting_count with the entries that could be read.
+
+If a policy is named, then add the findings of reporting_apply_policy.
+
+Set verdict to fail if there is any finding and to pass otherwise.
+
+Call the function report_writer_write_report with the counts, findings, verdict, and the coverage statement that only recorded looks are counted.
+
+Return the findings, or success when there are none, to the calling function.
+
+End the function definition.
+
+PLANNED TESTS
+
+Chicago School tests use real files, real hashing, and a real temporary folder, and check the resulting ledger and counts.
+
+London School tests replace the clock, the storage adapter, and the process runner with mocks, meaning stand-in fakes, and check the order of calls.
+
+• For sealing: equal files under different names give one manifest_hash, and an unreadable file gives exit code three.
+
+• For appending: a lost conditional write is retried, and no line is lost.
+
+• For the wrapper: the started entry is committed before the process runner is called, and a failed append means the runner is never called.
+
+• For verification: each kind of planted tampering gives its finding.
+
+• For reporting: counts at the limit pass and counts over it fail.

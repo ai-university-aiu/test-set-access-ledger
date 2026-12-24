@@ -1,0 +1,223 @@
+Repository: test-set-access-ledger - Version 1 - 2026-12-24
+
+SPECIFICATION
+
+This document is the Product Requirements Document of test_set_access_ledger, and every requirement traces to a principle in the Definition document.
+
+Each requirement has a whole-word label, a priority on the MoSCoW scale (Must have, Should have, Could have, Won't have this time), and a check by which it can be judged.
+
+TERMS USED IN THIS DOCUMENT
+
+• A hash is a fixed-length code computed from data, and this tool uses the Secure Hash Algorithm 256-bit (SHA-256).
+
+• A ledger is a file that is only added to, written as JSON Lines, meaning one JavaScript Object Notation (JSON) object on each line.
+
+• A manifest is the list of the test files with the hash and size of each.
+
+• The head hash is the hash of the last line of a ledger.
+
+• An anchor is a copy of a head hash kept somewhere the ledger writer cannot change.
+
+• A look is one recorded evaluation on the test set.
+
+• Canonical JSON is one fixed way of writing a JSON object, with sorted keys and no extra spaces, so that equal content gives equal bytes.
+
+• A schema is a machine-checkable description of what a file must contain.
+
+• An adapter is a thin piece of code that translates between the tool and one platform's services.
+
+SCOPE OF VERSION 0.1.0
+
+Version 0.1.0 contains every Must have requirement and the Should have requirements.
+
+THE DATA MODEL
+
+• split_manifest holds files, a list of items with recorded_location, size_bytes, and content_hash, and manifest_hash.
+
+◦ manifest_hash is computed from the sorted list of pairs of content_hash and size_bytes, so names and places do not change it.
+
+• ledger_entry holds schema_version, sequence_number, entry_kind, previous_entry_hash, manifest_hash, recorded_at, and entry_hash.
+
+◦ entry_kind is one of seal, evaluation_started, evaluation_finished, or evaluation_recorded.
+
+◦ A seal entry also holds split_manifest.
+
+◦ A look entry, meaning evaluation_started or evaluation_recorded, also holds model_identifier and may hold model_artifact_hash and actor_label.
+
+◦ A started entry also holds program_name and command_hash.
+
+◦ A finished entry holds started_sequence_number, command_exit_code, split_files_unchanged, and may hold metric_name and metric_value.
+
+◦ A recorded entry may hold metric_name and metric_value.
+
+◦ metric_value is stored as decimal text, so that no platform rounds it differently.
+
+◦ previous_entry_hash of the first entry is sixty-four zeros.
+
+◦ entry_hash is the hash of the canonical JSON of the entry without the entry_hash field.
+
+• policy holds schema_version, maximum_looks, and maximum_distinct_models.
+
+• metric_file holds metric_name and metric_value, and is written by the wrapped program if it wishes.
+
+• ledger_report holds schema_version, manifest_hash, head_hash, look_count, distinct_model_count, looks_by_model, unfinished_look_count, findings, verdict (pass or fail), and coverage_statement.
+
+• verify_result holds schema_version, entry_count, head_hash, findings, and verdict.
+
+• finding holds finding_code, message, and sequence_number where one applies.
+
+◦ finding_code is one of looks_over_limit, models_over_limit, chain_broken, line_not_canonical, incomplete_last_line, anchor_not_found, split_files_changed, or wrapped_command_failed.
+
+• error_response holds error_code, message, and details.
+
+THE COMMANDS
+
+Every location accepts a local path, a Google Cloud address starting gs://, an Amazon address starting s3://, or an Azure address starting abfss://.
+
+Every command accepts --output_format (json or text) and --log_level.
+
+• test_set_access_ledger seal --split_files test.parquet --ledger ledger.jsonl
+
+◦ Hashes each named file and creates the ledger with one seal entry.
+
+◦ It refuses, with exit code 2, to seal over an existing ledger.
+
+• test_set_access_ledger run --ledger ledger.jsonl --model_identifier model_a -- python evaluate.py
+
+◦ Checks the chain and the test files, writes a started entry, runs the command, and writes a finished entry.
+
+◦ Optional --model_file, --actor_label, and --policy.
+
+◦ The wrapped program receives the environment variable TEST_SET_ACCESS_LEDGER_METRIC_FILE, naming where it may write its metric file.
+
+• test_set_access_ledger record --ledger ledger.jsonl --model_identifier model_a --metric_name accuracy --metric_value 0.91
+
+◦ Adds a look for an evaluation that was run elsewhere, such as by a remote service.
+
+• test_set_access_ledger report --ledger ledger.jsonl --policy policy.json
+
+◦ Counts looks and variants and applies the policy, and optional --expected_head_hash checks an anchor.
+
+• test_set_access_ledger verify --ledger ledger.jsonl
+
+◦ Checks the chain, and optional --expected_head_hash and --check_split_files check an anchor and the test files.
+
+EXIT CODES
+
+An exit code is the number a program returns when it ends.
+
+• 0 means success.
+
+• 1 means a finding, such as a count over the limit, a broken chain, changed test files, or a wrapped command that failed.
+
+• 2 means a configuration or schema error in an option or a policy.
+
+• 3 means an unreadable input or location, including a command that cannot be started.
+
+• 4 means an internal error.
+
+A ledger line that cannot be parsed is a broken chain and gives 1, not 2.
+
+FUNCTIONAL REQUIREMENTS
+
+• requirement_seal_manifest - Must have - principle_any_framework - check: two copies of the same files under different names give one manifest_hash.
+
+• requirement_count_before_running - Must have - principle_count_before_looking - check: a wrapped command that is forcibly stopped leaves a started entry that is counted.
+
+• requirement_no_start_without_record - Must have - principle_count_before_looking - check: when the ledger cannot be written, the wrapped command is not started.
+
+• requirement_split_check - Must have - principle_honest_about_limits - check: changing one byte of a test file makes run refuse to start and exit 1.
+
+• requirement_split_check_after_run - Must have - principle_honest_about_limits - check: a command that alters a test file yields split_files_changed.
+
+• requirement_chain_verification - Must have - principle_history_is_never_rewritten - check: any single changed byte, reordered line, inserted line, or removed middle line is found.
+
+• requirement_anchor_check - Must have - principle_honest_about_limits - check: removing lines from the end is found when the anchored hash was among them.
+
+• requirement_no_append_to_broken_ledger - Must have - principle_history_is_never_rewritten - check: seal, run, and record never write to a ledger that fails verification.
+
+• requirement_policy_gate - Must have - principle_same_input_same_answer - check: counts equal to the limit pass and one more fails.
+
+• requirement_distinct_variants - Must have - principle_same_input_same_answer - check: a variant is a distinct pair of model_identifier and model_artifact_hash, where a missing hash counts as empty.
+
+• requirement_coverage_statement - Must have - principle_honest_about_limits - check: every report says that only recorded looks are counted.
+
+• requirement_simultaneous_writers - Must have - principle_count_before_looking - check: twenty simultaneous runs give twenty looks and a whole chain.
+
+• requirement_record_command - Must have - principle_any_framework - check: a recorded look counts the same as a wrapped one.
+
+• requirement_published_schemas - Must have - principle_open_formats_only - check: every output validates against its schema.
+
+• requirement_cloud_reading - Should have - principle_same_input_same_answer - check: test files and ledgers are read from emulated gs, s3, and abfss storage.
+
+• requirement_cloud_appending - Should have - principle_history_is_never_rewritten - check: two writers to one emulated cloud ledger never lose a line.
+
+• requirement_thin_libraries - Could have - principle_any_framework - check: each library passes the shared conformance suite.
+
+• requirement_access_blocking - Won't have this time.
+
+• requirement_statistical_correction - Won't have this time.
+
+• requirement_signed_entries - Won't have this time.
+
+• requirement_static_analysis_report_output - Won't have this time.
+
+NON-FUNCTIONAL REQUIREMENTS
+
+• requirement_offline - Must have - the local path needs no network, checked by running the tests with no network.
+
+• requirement_no_secrets_recorded - Must have - command arguments and environment values are never stored, only program_name and command_hash, checked by a test with a planted secret.
+
+• requirement_large_files - Must have - test files are hashed in pieces, so memory does not grow with file size, checked with a large generated file.
+
+• requirement_single_program - Must have - the tool is one program with no runtime to install.
+
+PLATFORM SUPPORT PLANNED
+
+• Open source platforms with a local folder are the baseline.
+
+• Google Cloud Storage, Amazon Simple Storage Service (S3), and Azure Blob Storage are reached through adapters behind optional build switches.
+
+• Object storage cannot add to the end of a file, so a cloud ledger is replaced as a whole on the condition that nobody else changed it since it was read.
+
+• Continuous integration on GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines uses the exit code.
+
+No platform is listed as supported until its tests have passed there.
+
+SUCCESS METRICS
+
+• success_measure_every_wrapped_look_counted is met when look_count equals the number of wrapped runs in the interruption and simultaneous tests.
+
+• success_measure_tampering_detected is met when every planted tampering case in the conformance suite gives its expected finding.
+
+• success_measure_identical_everywhere is met when the manifest hashes of the example files are equal on every tested platform.
+
+ASSUMPTIONS AND DEPENDENCIES
+
+• It is assumed that the team runs its test evaluations through the tool.
+
+• It is assumed that test files fit a fixed list of files known at sealing time.
+
+• The build depends on the Rust toolchain and on published Rust crates for command-line reading, JSON, and SHA-256.
+
+FAILURE MODES AND GUARDRAILS
+
+• An evaluation run outside the wrapper is invisible, and the only guard is the coverage statement.
+
+• A wholly rewritten chain passes a plain check, and the guard is an anchor.
+
+• Starting a new ledger, or deleting the old one, resets the count, and the guard is an anchor together with a reviewer comparing manifest_hash and the seal time.
+
+• A test set that is re-exported, reordered, or cut down gets a new manifest_hash and so looks new.
+
+• Clock errors do not matter, because order comes from the chain.
+
+OPEN QUESTIONS
+
+• Should the tool be admitted to the family, given the PARTIAL verdict? Owner: D. R. Dison. Needed by 2027-01-08.
+
+• Should cloud appending stay in version 0.1.0, or should the ledger be written locally and copied up, as the first proposal said? Owner: D. R. Dison. Needed by 2027-01-08.
+
+• Do retention locks on each cloud allow a ledger object to be replaced? This is UNVERIFIED and must be read before the adapters are built. Owner: D. R. Dison. Needed by 2027-01-22.
+
+• Should a ledger be able to link to an earlier ledger when a test set is replaced? Owner: D. R. Dison. Needed by 2027-01-22.

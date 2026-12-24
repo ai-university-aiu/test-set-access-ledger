@@ -1,0 +1,151 @@
+Repository: test-set-access-ledger - Version 1 - 2026-12-24
+
+ARCHITECTURE
+
+This document designs the internal structure of test_set_access_ledger.
+
+TERMS USED IN THIS DOCUMENT
+
+• A crate is Rust's word for a package of code.
+
+• A module is a named part of a crate, and each module here hides one changeable decision behind a small interface.
+
+• A trait is a Rust promise that a piece of code offers a stated set of functions.
+
+• A feature flag is a switch chosen when the program is built that includes or leaves out optional code.
+
+• An adapter is a thin piece of code that translates between the tool and one platform's services.
+
+• A conditional write is a write that the storage service accepts only if the stored object has not changed since it was read.
+
+CRATE LAYOUT
+
+The repository holds one crate named test_set_access_ledger, which builds one library and one command-line program, under the Apache-2.0 licence.
+
+• src/lib.rs is the library root.
+
+• src/main.rs only passes the arguments to command_line_run and exits with the returned code.
+
+• schemas holds the published JavaScript Object Notation (JSON) schemas.
+
+• conformance holds shared example inputs and expected outputs.
+
+• libraries will hold the thin wrappers for Python, Java, JavaScript or TypeScript, Go, and C Sharp.
+
+MODULE LIST
+
+• command_line hides how arguments become settings.
+
+• error_model hides the error types and their mapping to exit codes.
+
+• clock hides where the time comes from.
+
+• location hides how a path or a gs://, s3://, or abfss:// address is parsed.
+
+• storage_adapter holds the trait for reading a file in pieces and for reading and changing a ledger.
+
+• platform_adapter holds the local, Google Cloud, Amazon, and Azure implementations of that trait.
+
+• canonical_json hides the key order, spacing, and number rules, and rejects repeated keys.
+
+• hashing hides the Secure Hash Algorithm 256-bit (SHA-256) calculation.
+
+• sealing hides how a manifest and its hash are built.
+
+• ledger_store hides locking, conditional writes, and retries.
+
+• chain_verifier hides the rules of a whole chain.
+
+• process_runner hides how a wrapped command is started and waited for.
+
+• evaluation_wrapper hides the order of recording and running.
+
+• metric_file hides the format the wrapped program writes.
+
+• policy hides the limits and their validation.
+
+• reporting hides what counts as a look and as a distinct variant.
+
+• report_writer hides the JSON and text output.
+
+HOW THE PARTS CONNECT
+
+command_line calls sealing, evaluation_wrapper, reporting, or chain_verifier.
+
+sealing and evaluation_wrapper write only through ledger_store.
+
+ledger_store reaches storage only through the storage_adapter trait, and calls chain_verifier before every addition.
+
+reporting and chain_verifier only read.
+
+The core modules contain no calls to any vendor library, and all such calls live in platform_adapter.
+
+THE FLOW OF A WRAPPED EVALUATION
+
+• The wrapper verifies the chain and the test files.
+
+• ledger_store adds the started entry and releases its lock.
+
+• process_runner runs the command, with its input and output passed straight through to the user.
+
+• ledger_store adds the finished entry.
+
+The lock is never held while the command runs, so long evaluations do not stop one another.
+
+Because of this, several looks can be open at once, and each finished entry names its started entry.
+
+INTERFACES THAT CAN BE REPLACED IN TESTS
+
+• storage_adapter, clock, and process_runner are traits, so that London School tests can replace them with mocks, meaning stand-in fakes.
+
+• Every other module is tested in the Chicago School style, with its real collaborators.
+
+THE LEDGER FORMAT
+
+Each line is one canonical JSON object ending with a single line break.
+
+A shortened example of the second line follows.
+
+{"command_hash":"9c1e...","entry_hash":"51ab...","entry_kind":"evaluation_started","manifest_hash":"7d40...","model_identifier":"model_a","previous_entry_hash":"c2f8...","program_name":"python","recorded_at":"2027-01-05T10:00:00Z","schema_version":"1","sequence_number":1}
+
+TECHNOLOGY CHOICES
+
+• Rust, because the Owner decided the core language and it gives one self-contained program.
+
+• The serde_json crate for JSON, the sha2 crate for hashing, and the clap crate for command-line reading, with exact versions to be chosen and recorded at build time.
+
+• The file locking of the Rust standard library for local ledgers, to be confirmed against the toolchain used at build time.
+
+• The object_store crate for the three clouds, behind the feature flags google_cloud, amazon_web_services, and microsoft_azure, so the default build gains no cloud dependency.
+
+◦ Its conditional write support on each service is to be confirmed by test before support is claimed.
+
+• No database, because a single file is enough and can be copied, reviewed, and archived.
+
+TRUST BOUNDARIES
+
+A trust boundary is a line across which information must not be believed without checking.
+
+• Ledger lines, policy files, metric files, and test files are all untrusted input and are checked or only hashed.
+
+• The wrapped command is the user's own program and runs with the user's permissions, and the tool is not a sandbox, meaning a closed space that limits what a program may do.
+
+• Command arguments may carry secrets, so only their hash and the program name are stored.
+
+• A hash of guessable arguments can be guessed, so secrets should not be passed as arguments at all.
+
+• model_identifier and actor_label are stored as given, so users should not put personal details in them.
+
+DEPLOYMENT
+
+The tool is a program that is copied onto a machine or a build image, and there is no server and no web interface in version 0.1.0.
+
+On shared storage, turning on object versioning and keeping an anchor in a separate place is recommended.
+
+An anchor is a copy of the last line's hash kept where the ledger writer cannot change it, such as a release note or a signed commit.
+
+DESIGN REFLECTION
+
+A single ledger file per test set was chosen over one service that collects every team's records, because a file needs no trust in an operator.
+
+The cost is that the file can be deleted, and only an anchor kept elsewhere reveals it.
