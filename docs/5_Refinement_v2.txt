@@ -1,0 +1,119 @@
+Repository: test-set-access-ledger - Version 2 - 2026-12-24
+
+REFINEMENT
+
+This document is the plan for improving and testing test_set_access_ledger.
+
+Version 0.1.0 is built, and the results are recorded in the Completion document.
+
+TERMS USED IN THIS DOCUMENT
+
+• Test-Driven Development (TDD) means writing a failing test first, then the code that passes it, then tidying.
+
+• The London School tests one part against stand-in fakes called mocks and checks how the parts talk.
+
+• The Chicago School tests real parts working together and checks the resulting answer.
+
+• A property test states a rule that must hold for many generated inputs and searches for a counterexample.
+
+• A conformance suite is a fixed set of inputs and expected outputs.
+
+• An emulator is a program that imitates a cloud service on the local computer.
+
+ORDER OF WORK
+
+• First canonical_json and hashing, then sealing.
+
+• Then chain_verifier and local ledger_store.
+
+• Then evaluation_wrapper, policy, and reporting.
+
+• Then schemas and the conformance suite.
+
+• Then the cloud adapters, against emulators.
+
+CHICAGO SCHOOL TESTS PLANNED
+
+• Sealing renamed copies of the same files gives one manifest_hash.
+
+• A chain built by the real store passes verification.
+
+• Each planted edit, insertion, reordering, and removal gives its finding.
+
+• Removing final lines is found when an anchor is given, and the test also shows that it is not found without one.
+
+• Twenty simultaneous runs give twenty looks.
+
+• A wrapped command that is forcibly stopped is counted.
+
+• A wrapped command that changes a test file is reported.
+
+• A planted secret in an argument appears nowhere in the ledger or the output.
+
+• Counts at and over each limit give pass and fail.
+
+• Each of the five exit codes is produced by at least one case, with the internal error forced by a test-only fault.
+
+LONDON SCHOOL TESTS PLANNED
+
+• The started entry is committed before the process runner is asked to run.
+
+• When the storage mock refuses the write, the process runner is never called.
+
+• A lost conditional write is retried and then succeeds, and endless loss gives up with exit code three.
+
+• The clock mock shows that a clock running backwards does not change any verdict.
+
+PROPERTY TESTS PLANNED
+
+• For any generated ledger, changing any one byte gives at least one finding.
+
+• For any sequence of looks, the counts do not depend on the order of model identifiers.
+
+QUALITY RULES AT THE GATE
+
+• Every line of code follows English Readable Code (ERC), with function, block, and line comments that each carry a Purpose clause, checked by an annotation checker.
+
+• Every name is lowercase snake_case made of whole words, and every function begins with its module name.
+
+• Files are at most 500 lines and functions at most 50 lines.
+
+• The compiler and the Rust linter, which is a tool that reports likely mistakes, give no warnings.
+
+• No code is shared with any other tool.
+
+• Prior art is checked again before the first release.
+
+RISKS TO SETTLE DURING REFINEMENT
+
+• File locking behaves differently on network folders, so it must be tested or declared unsupported there.
+
+• Conditional writes may differ between cloud services and their emulators.
+
+• An emulator pass does not prove that the real service behaves the same, and the Completion document must say which was tested.
+
+• Flushing to disk on every line has a cost that should be measured and reported.
+
+• An interrupt from the keyboard reaches both the tool and the wrapped command, so the look stays counted but the finished entry may be missing, and the report shows it as unfinished.
+
+DECISIONS TO REVISIT
+
+• Whether a variant should be identified by the model file alone when one is given.
+
+• Whether unfinished looks deserve their own finding.
+
+• Whether the definition still holds once real teams have used the wrapper, with any change entered in the Definition change log.
+
+RESULTS OF THE FIRST REFINEMENT PASS
+
+• All planned Chicago School, London School, property, and conformance tests were written and pass.
+
+• The compiler and the Rust linter gave no warnings.
+
+• An annotation checker found a Purpose comment above all 1,395 lines of code that need one.
+
+• No source file is longer than 500 lines and no function is longer than 50 lines.
+
+• The internal error exit code is tested through the guard function with a forced fault, not through the built program.
+
+• Flushing to disk was not measured by itself: 500 record commands in a row, including program start, took 11.6 seconds on one laptop with an ext4 disk.

@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ledger_entry",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "sequence_number": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entry_kind": {
+      "enum": [
+        "seal",
+        "evaluation_started",
+        "evaluation_finished",
+        "evaluation_recorded"
+      ]
+    },
+    "previous_entry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recorded_at": {
+      "type": "string"
+    },
+    "entry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "split_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "recorded_location": {
+                "type": "string"
+              },
+              "size_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "content_hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "recorded_location",
+              "size_bytes",
+              "content_hash"
+            ]
+          }
+        },
+        "manifest_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "files",
+        "manifest_hash"
+      ]
+    },
+    "model_identifier": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_artifact_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "actor_label": {
+      "type": "string"
+    },
+    "program_name": {
+      "type": "string"
+    },
+    "command_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "started_sequence_number": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "command_exit_code": {
+      "type": "integer"
+    },
+    "split_files_unchanged": {
+      "type": "boolean"
+    },
+    "metric_name": {
+      "type": "string"
+    },
+    "metric_value": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "sequence_number",
+    "entry_kind",
+    "previous_entry_hash",
+    "manifest_hash",
+    "recorded_at",
+    "entry_hash"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "entry_kind": {
+            "const": "seal"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "split_manifest"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "entry_kind": {
+            "const": "evaluation_started"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "model_identifier",
+          "program_name",
+          "command_hash"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "entry_kind": {
+            "const": "evaluation_finished"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "started_sequence_number",
+          "command_exit_code",
+          "split_files_unchanged"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "entry_kind": {
+            "const": "evaluation_recorded"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "model_identifier"
+        ]
+      }
+    }
+  ]
+}

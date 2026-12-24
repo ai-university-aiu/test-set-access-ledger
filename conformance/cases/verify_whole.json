@@ -1,0 +1,12 @@
+{
+  "arguments": [
+    "verify",
+    "--ledger",
+    "ledgers/whole.jsonl",
+    "--expected_head_hash",
+    "60c8b3a21454e9df8ee6a2539a30eac704afda7517b98f6053b544b046b25536",
+    "--check_split_files"
+  ],
+  "expected_exit_code": 0,
+  "expected_standard_output": "{\"entry_count\":4,\"findings\":[],\"head_hash\":\"60c8b3a21454e9df8ee6a2539a30eac704afda7517b98f6053b544b046b25536\",\"schema_version\":\"1\",\"verdict\":\"pass\"}\n"
+}

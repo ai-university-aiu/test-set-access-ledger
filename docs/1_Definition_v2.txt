@@ -1,0 +1,221 @@
+Repository: test-set-access-ledger - Version 2 - 2026-12-24
+
+DEFINITION
+
+This document is the Vision Document of test_set_access_ledger, written in the Definition phase of the Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration (DSPARCD) method.
+
+A phase is one stage of that method, and each phase produces one written document.
+
+THE ESSENCE IN ONE SENTENCE
+
+test_set_access_ledger keeps a tamper-evident count of how many times, and for how many model variants, a sealed test set was evaluated, and fails a check when the count passes an agreed limit.
+
+A test set is a portion of data held back to estimate how a model will do on data it has never seen.
+
+A model variant is one particular version of a model, for example the same design trained with a different setting.
+
+Sealing means recording a fingerprint of the test files once, so that any later change to them can be noticed.
+
+A fingerprint, also called a hash, is a short code computed from data, where changing the data changes the code.
+
+A ledger is a record that is only ever added to.
+
+Tamper-evident means that a change to the record can be detected, although it cannot be prevented.
+
+WHAT IT IS
+
+• A small command-line program and library, written once in the Rust programming language, that runs on the user's own machine or in a build job.
+
+• A sealer that computes one fingerprint for the whole set of test files.
+
+• A wrapper that writes a ledger line before an evaluation program starts and another after it ends, whatever language or framework that program uses.
+
+• A counter of looks and of distinct model variants, where a look is one recorded evaluation on the test set.
+
+• A verifier that detects an edited, reordered, inserted, or removed line, using a hash chain, which is a record in which each line stores the fingerprint of the line before it.
+
+• A gate, meaning a check that can stop an automatic build, which fails when the counts pass the limits in a policy file.
+
+WHAT IT IS NOT
+
+• It does not block anyone from reading the test files.
+
+• It does not detect leakage, meaning information from the test set slipping into training or into features.
+
+• It does not measure overfitting, meaning how far a model has become tuned to particular examples, and it computes no statistical correction.
+
+• It does not judge whether a reported metric is correct.
+
+• It cannot know about an evaluation that was never recorded through it.
+
+• It is not an experiment tracker, a model registry, or a training framework.
+
+• It needs no cloud account and no server.
+
+GUIDING PRINCIPLES
+
+• principle_count_before_looking - a look is written to the ledger before the evaluation starts, so that a crashed or interrupted evaluation still counts.
+
+• principle_honest_about_limits - every report says that only recorded looks are counted.
+
+• principle_history_is_never_rewritten - the tool only adds lines, and it never edits or repairs an earlier one.
+
+• principle_any_framework - the tool works around any evaluation program and depends on none.
+
+• principle_same_input_same_answer - the same ledger and policy give the same verdict on every platform.
+
+• principle_open_formats_only - everything written uses JavaScript Object Notation (JSON), a plain-text format for structured data, or plain text.
+
+• principle_stand_alone - the tool shares no code with any other tool.
+
+WHO IT IS FOR AND THE PROBLEM IT SOLVES
+
+The audience is machine learning engineers who evaluate models, reviewers who approve reported results, and regulators or auditors who must decide how far to trust a score.
+
+A test set is meant to be touched once, at the very end of a project.
+
+Nothing usually counts the touches.
+
+If a team evaluates twenty model variants on the test set and keeps the best, the test set has quietly become a validation set, meaning a set used to choose between options.
+
+The reported score is then optimistic, and nothing records why.
+
+The tool answers the reviewer's plain question: "how many times did you look at the test set before you reported this number?"
+
+SUCCESS MEASURES
+
+• success_measure_every_wrapped_look_counted - after any number of wrapped evaluations, including failed, interrupted, and simultaneous ones, the report states exactly that number of looks.
+
+• success_measure_tampering_detected - every planted edit, insertion, reordering, or removal in the example ledgers is reported, with removal at the end detected when the last known hash is supplied.
+
+• success_measure_identical_everywhere - the same test files give the same manifest hash on open source platforms, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+BOLD DEFINING DECISIONS
+
+• Decision: record the look before the evaluation runs.
+
+◦ Rejected alternative: record only after success, because a person could read a poor score, stop the program, and leave no trace.
+
+• Decision: wrap any command rather than provide a training library.
+
+◦ Rejected alternative: a library for one language, because teams evaluate with many frameworks.
+
+• Decision: identify the test set by the content of its files and not by their names or places.
+
+◦ Rejected alternative: identify it by path, because a copied or renamed file would then look like a fresh test set.
+
+• Decision: keep the ledger as a JSON Lines file, meaning one JSON object on each line.
+
+◦ Rejected alternative: a database server, because it would add something to run and trust.
+
+• Decision: report and fail, and never block access.
+
+◦ Rejected alternative: refuse to run an evaluation over the limit, because the tool cannot control the files, and a refusal would only teach people to go around the wrapper.
+
+CONCEPTUAL OWNER
+
+The conceptual owner is the Owner named in the constitution of the primitives, D. R. Dison.
+
+The Owner admitted the tool to the roster on 2026-12-24, to be built as the small remaining piece named in the verdict.
+
+PRIOR-ART RECORD
+
+Prior art means work that already exists and does the same or a similar job.
+
+The check below was repeated on 2026-12-24, as The No-Reinvention Commandment requires.
+
+The searches run were these.
+
+• "tool to log and count test set evaluations to prevent holdout reuse, open source 2026".
+
+• "tamper-evident hash-chained ledger for machine learning model evaluation runs on test split, CLI".
+
+• "test set" "access counter" OR "sealed holdout" python library single-use test set enforcement github.
+
+• "benchmark evaluation submission limit audit log data manifest hash lockbox held-out data tool Rust".
+
+• "holdout ledger" OR "evaluation budget" test set looks counter pypi crates.io github "number of times the test set".
+
+• "crates.io OR github mlw epagogy ml assess test split once errors on second call".
+
+The pages and records read were these.
+
+• mlw, also published as ml for the R language, by the epagogy project: its assess documentation page, its CRAN listing (CRAN is the Comprehensive R Archive Network), its Python Package Index (PyPI) record, and the source files that guard partitions.
+
+◦ It is under the MIT licence, the Python version 1.1.2 was released on 2026-03-15, the repository was last pushed on 2026-05-24, and it showed 9 stars.
+
+◦ A second final assessment of the same test table is rejected, whatever the model, and an empty marker file in a folder named .ml_assessed carries that rule across sessions.
+
+◦ The marker holds no time, model, or count, and a failure to write it is ignored.
+
+◦ It counts validation evaluations in memory only, and its hash-chained audit trail is also held in memory, which its own source states gives no persistence.
+
+◦ Its guard acts on tables that its own split step registered.
+
+• foldguard 0.1.0, read through its PyPI record, released 2026-08-11 under the MIT licence: it detects at runtime, inside one guarded block of Python, when evaluation data steers a fit or a decision, and its description shows no persistent count of evaluations.
+
+• llm-audit-trail 0.1.0, read through its PyPI record, released 2026-07-23 under the Apache-2.0 licence: an append-only hash-chained log of the life of a language model, including evaluation events, with a way to anchor the last hash, and its description shows no test-set seal, no count of looks, and no limit.
+
+• iamrohitkumaryadav9/holdout on GitHub, MIT licence: an agent for tables of data that seals a holdout and opens it once after audits, with a log of access attempts, and no cross-run limit on looks or models was shown.
+
+• Epistetechnician/holdout-ledger on GitHub, MIT licence: research code that measures leaked information in bits with a hash-chained ledger, framed as a replication of an experiment.
+
+• MLflow dataset tracking documentation: it records a dataset digest and a context label per run, and the page shows no count, limit, or tamper evidence.
+
+• ease.ml/meter, a research paper: it estimates how far validation and test sets have been overfitted, and the part read named no released software.
+
+• falsify, an article on the DEV Community site, MIT licence: it locks a claimed metric and threshold before a run, and the article shows no counting of evaluations.
+
+• @chesapeake/holdout on the JSR package registry, Apache-2.0: despite its name it is unrelated testing support.
+
+What could not be read, and what is UNVERIFIED.
+
+• The PyPI web pages for foldguard, llm-audit-trail, claimproof, and testseal failed to load, and for the first two the package records were read instead.
+
+• claimproof and testseal are UNVERIFIED.
+
+• The arXiv paper "Certificate Transparency for ML Benchmarks" could not be read as text, and it is UNVERIFIED.
+
+• The reusable holdout research method by Dwork and others, and pull requests or issues in other repositories that propose their own holdout ledgers, were seen only in search summaries and are UNVERIFIED.
+
+THE VERDICT: PARTIAL
+
+The first proposal said that nothing was found, and this recheck corrects that to PARTIAL, because mlw already stops a second final assessment inside its own workflow.
+
+The gap in one exact sentence: no free tool found keeps a persistent hash-chained record, keyed to the content of the test files, of every evaluation made by any program in any language, counting looks and distinct model variants and failing a gate over a set limit.
+
+This tool is limited to that gap.
+
+The choice put to the Owner is to build this small tool or to offer a persistent ledger to the mlw project instead.
+
+The recommendation is to build it, because mlw guards only its own Python and R workflow and this tool must work around any program.
+
+The confidence is medium, because searching cannot prove that nothing exists.
+
+A wicked problem is a messy problem that cannot be fully understood until solving it begins, and this one is wicked in two places.
+
+• What counts as a separate model variant will be argued about.
+
+• Teams may treat the limit as a target rather than a warning.
+
+DEFINITION REFLECTION
+
+A larger neighboring concept, statistical correction for repeated looks, was set aside because a count with its evidence is something every reader understands.
+
+The bet is that making looks visible changes behaviour even though the tool cannot force anyone to use it.
+
+The concept would be proved wrong if teams routinely evaluate outside the wrapper, because the ledger would then describe fiction.
+
+HOW THIS TOOL STANDS ALONE
+
+The hash-chained record resembles an idea in feature-lineage-skew-ledger, but the subject here is access to a test set, the formats are separate, and no code is shared.
+
+THE VISION
+
+Beside a reported score a reviewer finds one line saying how many times the test set was looked at, by how many model variants, and proof that the record is whole.
+
+DEFINITION CHANGE LOG
+
+• Version 1, 2026-12-24: first version, with the prior-art verdict corrected from nothing found to PARTIAL.
+
+• Version 2, 2026-12-24: records that the Owner admitted the tool.

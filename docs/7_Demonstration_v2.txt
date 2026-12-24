@@ -1,0 +1,83 @@
+Repository: test-set-access-ledger - Version 2 - 2026-12-24
+
+DEMONSTRATION
+
+This document is a plan for showing what test_set_access_ledger can do.
+
+On 2026-12-24 the steps below were run with the release build on one Linux machine, and each gave the exit code and finding described.
+
+The run used a temporary folder, and the example script was not kept in the repository; the conformance folder holds the fixed ledgers, including edited and cut ones.
+
+THE STORY
+
+A small team has one held-back file named test.csv and a rule that allows three looks by two model variants.
+
+The team tries a fourth look with a third model.
+
+PREPARATION
+
+The demonstration folder will hold test.csv with made-up data, a short evaluate.py that prints a score and writes a metric file, and a policy.json.
+
+The policy file will contain the following.
+
+{"maximum_distinct_models":2,"maximum_looks":3,"schema_version":"1"}
+
+THE STEPS
+
+• Seal the test set.
+
+test_set_access_ledger seal --split_files test.csv --ledger ledger.jsonl
+
+Expected: one line in the ledger, a manifest hash on screen, and exit code 0.
+
+• Evaluate three times with two models.
+
+test_set_access_ledger run --ledger ledger.jsonl --model_identifier model_a --policy policy.json -- python evaluate.py
+
+Expected: the score from evaluate.py, then the counts, and exit code 0 each time.
+
+• Report.
+
+test_set_access_ledger report --ledger ledger.jsonl --policy policy.json
+
+Expected: three looks, two variants, verdict pass, the statement that only recorded looks are counted, and exit code 0.
+
+• Keep the head hash aside as the anchor, then make a fourth look with model_c.
+
+Expected: the evaluation still runs, both limits are reported as passed over, and exit code 1.
+
+• Edit one score in a copy of the ledger and verify the copy.
+
+test_set_access_ledger verify --ledger edited_ledger.jsonl
+
+Expected: a chain_broken finding naming the line, and exit code 1.
+
+• Remove the last lines from another copy and verify it, first without and then with --expected_head_hash.
+
+Expected: it passes without the anchor and fails with anchor_not_found with it, which shows openly what the anchor is for.
+
+• Change one value in a copy of the test file and try to evaluate with a ledger sealed to it.
+
+Expected: the command is not started, and exit code 1.
+
+• Run evaluate.py directly, outside the wrapper.
+
+Expected: the report does not change, which shows the main limit of the tool.
+
+WHAT THE DEMONSTRATION WILL PROVE
+
+It will show that recorded looks are counted, that limits are applied, and that editing the record is noticed.
+
+WHAT IT WILL NOT PROVE
+
+It will not prove that no unrecorded look happened, that the data has no leakage, or that the score is correct.
+
+MEASURING THE PROMISE
+
+The results will be compared with success_measure_every_wrapped_look_counted, success_measure_tampering_detected, and success_measure_identical_everywhere from the Definition document.
+
+The last of these needs the same example to be run on each platform, and it will be reported as untested wherever that has not happened.
+
+REPRODUCING IT
+
+The commands above can be typed as written, and cargo test replays the conformance ledgers.

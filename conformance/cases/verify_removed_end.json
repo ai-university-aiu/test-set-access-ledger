@@ -1,0 +1,9 @@
+{
+  "arguments": [
+    "verify",
+    "--ledger",
+    "ledgers/removed_end.jsonl"
+  ],
+  "expected_exit_code": 0,
+  "expected_standard_output": "{\"entry_count\":3,\"findings\":[],\"head_hash\":\"33d5df294051ddfbc71df6dc1dd364e4106b7b1a66599074e5fb371f978357f6\",\"schema_version\":\"1\",\"verdict\":\"pass\"}\n"
+}

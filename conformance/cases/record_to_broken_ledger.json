@@ -1,0 +1,11 @@
+{
+  "arguments": [
+    "record",
+    "--ledger",
+    "ledgers/edited.jsonl",
+    "--model_identifier",
+    "model_c"
+  ],
+  "expected_exit_code": 1,
+  "expected_standard_output": "{\"findings\":[{\"finding_code\":\"chain_broken\",\"message\":\"line 4 does not match its own hash\",\"sequence_number\":3}],\"head_hash\":\"\",\"manifest_hash\":\"\",\"schema_version\":\"1\",\"sequence_number\":null,\"verdict\":\"fail\"}\n"
+}

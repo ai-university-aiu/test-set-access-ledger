@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "append_result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "head_hash": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "sequence_number": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "finding_code": {
+            "enum": [
+              "looks_over_limit",
+              "models_over_limit",
+              "chain_broken",
+              "line_not_canonical",
+              "incomplete_last_line",
+              "anchor_not_found",
+              "split_files_changed",
+              "wrapped_command_failed"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "finding_code",
+          "message"
+        ]
+      }
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "manifest_hash",
+    "head_hash",
+    "sequence_number",
+    "findings",
+    "verdict"
+  ]
+}

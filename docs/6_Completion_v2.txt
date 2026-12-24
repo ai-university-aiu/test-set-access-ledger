@@ -1,0 +1,95 @@
+Repository: test-set-access-ledger - Version 2 - 2026-12-24
+
+COMPLETION
+
+This document reports the honest status of test_set_access_ledger version 0.1.0.
+
+WHAT EXISTS TODAY
+
+• A Rust library and command-line program with the commands seal, run, record, report, and verify.
+
+• Seven published JavaScript Object Notation (JSON) schemas, where a schema is a machine-checkable description of a file.
+
+• A conformance suite of 17 fixed cases with expected outputs.
+
+• Optional adapters for gs://, s3://, and abfss:// locations, behind the build switches google_cloud, amazon_web_services, and microsoft_azure.
+
+• A scientific paper in the paper folder, which has not been submitted anywhere.
+
+MEASURED TEST RESULTS
+
+These were measured on 2026-12-24 on one Linux computer with Rust 1.96.0.
+
+• The default build runs 27 tests, and all 27 pass.
+
+• The build with all features runs 36 tests, and all 36 pass, including 4 emulator tests run with EMULATOR_TESTS=1.
+
+• Without that setting the 4 emulator tests only print a skip note.
+
+• One further test, which rewrites the conformance cases, is skipped on purpose and is not counted.
+
+• The default tests also passed with the network switched off.
+
+• The Rust linter reported no warnings, with and without the features.
+
+• A Purpose comment was found above all 1,395 lines of code that need one.
+
+• Sealing a sparse file of 1 gibibyte, which is 1,073,741,824 bytes, took 2.03 seconds and at most 4,008 kilobytes of memory in the release build.
+
+• 500 record commands in a row took 11.6 seconds on an ext4 disk and left a ledger of 196,483 bytes.
+
+• The default release program is 1,653,224 bytes.
+
+COMPATIBILITY MATRIX
+
+• Open source platforms: Linux tested; macOS and Windows not tested.
+
+• Amazon Web Services: every command tested against the emulator moto, including six writers at once; never run against the real service.
+
+• Microsoft Azure: every command tested against the blob endpoint of the emulator Azurite, including six writers at once; no data lake endpoint and no real service tested.
+
+• Google Cloud Platform, reading: verify and reading a test file tested against the emulator fake-gcs-server.
+
+• Google Cloud Platform, writing: NOT VERIFIED; fake-gcs-server refuses the write (exit code 3), and storage-testbench stores the bytes but lacks headers the client needs, so the tool reports exit code 3 although the object was written.
+
+• Google Cloud Platform, adding to a ledger: NOT TESTED against any emulator, and tested only against a simulated store in memory.
+
+• Real cloud services: none was contacted, and no platform is claimed as supported on its real cloud.
+
+• Continuous integration services: NOT TESTED.
+
+NOT BUILT
+
+• The Python, Java, JavaScript or TypeScript, Go, and C Sharp libraries.
+
+• A web service.
+
+• A software bill of materials and signed releases.
+
+• No release and no tag exist.
+
+KNOWN LIMITS
+
+• It counts only what is recorded through it.
+
+• It cannot prevent a ledger from being deleted or wholly rewritten, and only an anchor kept elsewhere reveals this.
+
+• It treats a changed copy of a test set as a new test set.
+
+• It does not block access, find leakage, or measure overfitting.
+
+• If the tool is stopped by force, the look stays counted without a finished entry, and an empty temporary folder can be left behind.
+
+• File locking on network folders was not tested.
+
+• Sealing needs a file system with hard links.
+
+• A ledger is read and checked whole on every command, so very long ledgers make each command slower.
+
+• Every command hashes the sealed test files again where it needs them, so very large test sets take time.
+
+PRIOR ART
+
+The prior-art check is the one recorded in the Definition document, dated 2026-12-24, and it was not repeated during the build.
+
+It must be repeated before a first release.

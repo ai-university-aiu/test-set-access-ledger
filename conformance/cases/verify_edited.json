@@ -1,0 +1,9 @@
+{
+  "arguments": [
+    "verify",
+    "--ledger",
+    "ledgers/edited.jsonl"
+  ],
+  "expected_exit_code": 1,
+  "expected_standard_output": "{\"entry_count\":4,\"findings\":[{\"finding_code\":\"chain_broken\",\"message\":\"line 4 does not match its own hash\",\"sequence_number\":3}],\"head_hash\":\"60c8b3a21454e9df8ee6a2539a30eac704afda7517b98f6053b544b046b25536\",\"schema_version\":\"1\",\"verdict\":\"fail\"}\n"
+}

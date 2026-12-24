@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "metric_file",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "metric_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "metric_value": {
+      "type": [
+        "string",
+        "number"
+      ]
+    }
+  },
+  "required": [
+    "metric_name",
+    "metric_value"
+  ]
+}

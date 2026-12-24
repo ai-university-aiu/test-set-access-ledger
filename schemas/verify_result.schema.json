@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "verify_result",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "entry_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "head_hash": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "finding_code": {
+            "enum": [
+              "looks_over_limit",
+              "models_over_limit",
+              "chain_broken",
+              "line_not_canonical",
+              "incomplete_last_line",
+              "anchor_not_found",
+              "split_files_changed",
+              "wrapped_command_failed"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "finding_code",
+          "message"
+        ]
+      }
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "entry_count",
+    "head_hash",
+    "findings",
+    "verdict"
+  ]
+}
