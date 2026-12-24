@@ -1,0 +1,12 @@
+{
+  "arguments": [
+    "report",
+    "--ledger",
+    "ledgers/whole.jsonl",
+    "--policy",
+    "policies/policy_repeated_key.json"
+  ],
+  "expected_error_code": "schema_error",
+  "expected_exit_code": 2,
+  "expected_standard_output": ""
+}

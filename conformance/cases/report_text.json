@@ -1,0 +1,11 @@
+{
+  "arguments": [
+    "report",
+    "--ledger",
+    "ledgers/whole.jsonl",
+    "--output_format",
+    "text"
+  ],
+  "expected_exit_code": 0,
+  "expected_standard_output": "coverage_statement: Only evaluations recorded in this ledger are counted; an evaluation run outside the tool is not visible here.\ndistinct_model_count: 2\nfindings: 0\nhead_hash: 60c8b3a21454e9df8ee6a2539a30eac704afda7517b98f6053b544b046b25536\nlook_count: 3\nlooks_by_model: 2\n  {\"look_count\":2,\"model_artifact_hash\":\"\",\"model_identifier\":\"model_a\"}\n  {\"look_count\":1,\"model_artifact_hash\":\"\",\"model_identifier\":\"model_b\"}\nmanifest_hash: 4853a3828a5137f3fcc111dcf18bc1b2af91b93e3c6a221897e59628da3ebd0d\nschema_version: 1\nunfinished_look_count: 0\nverdict: pass\n"
+}

@@ -1,0 +1,9 @@
+{
+  "arguments": [
+    "verify",
+    "--ledger",
+    "ledgers/repeated_key.jsonl"
+  ],
+  "expected_exit_code": 1,
+  "expected_standard_output": "{\"entry_count\":3,\"findings\":[{\"finding_code\":\"chain_broken\",\"message\":\"line 1 cannot be read as a ledger entry\",\"sequence_number\":0},{\"finding_code\":\"chain_broken\",\"message\":\"line 2 is out of order or does not follow the line before it\",\"sequence_number\":1}],\"head_hash\":\"60c8b3a21454e9df8ee6a2539a30eac704afda7517b98f6053b544b046b25536\",\"schema_version\":\"1\",\"verdict\":\"fail\"}\n"
+}

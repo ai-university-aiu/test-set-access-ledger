@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ledger_report",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "head_hash": {
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "look_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "distinct_model_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "looks_by_model": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model_identifier": {
+            "type": "string"
+          },
+          "model_artifact_hash": {
+            "type": "string",
+            "pattern": "^([0-9a-f]{64})?$"
+          },
+          "look_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "model_identifier",
+          "model_artifact_hash",
+          "look_count"
+        ]
+      }
+    },
+    "unfinished_look_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "finding_code": {
+            "enum": [
+              "looks_over_limit",
+              "models_over_limit",
+              "chain_broken",
+              "line_not_canonical",
+              "incomplete_last_line",
+              "anchor_not_found",
+              "split_files_changed",
+              "wrapped_command_failed"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "sequence_number": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "finding_code",
+          "message"
+        ]
+      }
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "coverage_statement": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "manifest_hash",
+    "head_hash",
+    "look_count",
+    "distinct_model_count",
+    "looks_by_model",
+    "unfinished_look_count",
+    "findings",
+    "verdict",
+    "coverage_statement"
+  ]
+}

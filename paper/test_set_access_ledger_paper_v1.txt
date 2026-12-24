@@ -1,0 +1,117 @@
+Test Set Access Ledger: A Tamper-Evident Count Of The Evaluations Of A Sealed Test Set, Version 0.1.0
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison/)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+ABSTRACT
+
+A test set is data held back to estimate how a model will do on data it has never seen.
+
+The estimate is trustworthy only when the test set is looked at rarely, yet nothing usually counts the looks.
+
+This paper announces test_set_access_ledger version 0.1.0, a small command-line program and library written in the Rust programming language.
+
+It records one fingerprint of the test files, writes a ledger line before and after each evaluation that is run through it, counts the evaluations and the model variants, and fails a check when a count passes an agreed limit.
+
+Each ledger line stores the fingerprint of the line before it, so that later edits can be detected.
+
+It counts only what is recorded through it, and it blocks nobody from reading the test files.
+
+THE PROBLEM
+
+If a team evaluates many model variants on the test set and keeps the best one, the test set has quietly become a set used for choosing.
+
+The reported score is then optimistic, and nothing records why.
+
+A reviewer's plain question is how many times the test set was looked at before the number was reported.
+
+RELATED WORK
+
+The closest tool found is mlw, also published as ml for the R language, which rejects a second final assessment of the same test table inside its own Python and R workflow.
+
+The foldguard package detects, inside one guarded block of Python, when evaluation data steers a decision, and llm-audit-trail keeps a hash-chained log of the life of a language model.
+
+In the searches recorded on 2026-12-24, no free tool was found that keeps a persistent hash-chained record, keyed to the content of the test files, of every evaluation made by any program in any language, with counts and a gate.
+
+That verdict is partial and its confidence is medium, because searching cannot prove that nothing exists.
+
+HOW IT WORKS
+
+A hash is a short code computed from data, where changing the data changes the code, and this tool uses the Secure Hash Algorithm 256-bit (SHA-256).
+
+The seal command hashes each test file and computes one manifest hash from the sorted pairs of content hash and size, so that renaming or moving a file changes nothing.
+
+The ledger is a JSON Lines file, which holds one JavaScript Object Notation (JSON) object on each line, written in one fixed form.
+
+The run command checks the chain and the test files, records that an evaluation has started, runs any command, and records how it ended.
+
+Because the record is written first, an evaluation that crashes or is stopped still counts.
+
+If the record cannot be written, the command is not started.
+
+Command arguments are never stored, only the program name and a hash of the whole command.
+
+The record command adds a look for an evaluation run elsewhere, such as by a remote service.
+
+The report command counts looks and distinct variants, where a variant is a pair of model name and model file hash, and applies the two limits of a policy file.
+
+The verify command finds edited, inserted, reordered, and removed lines.
+
+Lines removed from the end leave a shorter chain that is still sound, so they are found only when the user keeps a copy of the last hash, called an anchor, somewhere the ledger writer cannot change.
+
+Writers on one machine take a file lock, and a ledger in cloud storage is replaced only on the condition that it has not changed since it was read.
+
+Exit codes are 0 for success, 1 for a finding, 2 for a configuration or schema error, 3 for unreadable input, and 4 for an internal error.
+
+WHAT WAS BUILT AND MEASURED
+
+The measurements were made on 2026-12-24 on one Linux computer with Rust 1.96.0.
+
+The default build runs 27 tests and the build with all features runs 36 tests, and all of them passed.
+
+The tests include both mock-based and real-file tests, property tests over generated ledgers, and a conformance suite of 17 fixed cases.
+
+Twenty wrapped evaluations started at the same time gave twenty looks and a whole chain.
+
+In a property test, changing any one byte of a generated ledger produced at least one finding in every generated case.
+
+Sealing a sparse file of 1,073,741,824 bytes took 2.03 seconds and at most 4,008 kilobytes of memory.
+
+500 record commands in a row took 11.6 seconds on an ext4 disk.
+
+These are small runs on one computer and not a study of performance.
+
+The Amazon adapter was tested against the emulator moto, and the Azure adapter against the blob endpoint of the emulator Azurite, where an emulator is a program that imitates a cloud service.
+
+Google reading was tested against the emulator fake-gcs-server.
+
+Writing to Google Cloud Storage was not verified against any emulator, and no real cloud service was contacted, so no cloud is claimed as supported.
+
+LIMITS
+
+An evaluation run outside the tool is invisible to it.
+
+A ledger that is deleted, or rewritten from the first line, passes unless an anchor is kept elsewhere.
+
+A test set that is re-exported or cut down gets a new manifest hash and so looks new.
+
+The tool does not detect leakage, measure overfitting, or judge whether a score is correct.
+
+Libraries for other languages and a web service are not built, and macOS and Windows are untested.
+
+AVAILABILITY
+
+The source code is at https://github.com/ai-university-aiu/test-set-access-ledger under the Apache-2.0 licence.
+
+REFERENCES
+
+• The epagogy project. mlw, version 1.1.2.
+
+• foldguard, version 0.1.0, Python Package Index record.
+
+• llm-audit-trail, version 0.1.0, Python Package Index record.
+
+• National Institute of Standards and Technology. Secure Hash Standard, Federal Information Processing Standards Publication 180-4.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).
